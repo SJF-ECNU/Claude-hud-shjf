@@ -139,4 +139,28 @@ function readNumericVersion(tokens, startIndex, step) {
     }
     return parts;
 }
+/**
+ * Format token count with K/M suffixes
+ */
+export function formatTokenCount(n) {
+    if (n >= 1000000) {
+        return `${(n / 1000000).toFixed(1)}M`;
+    }
+    if (n >= 1000) {
+        return `${(n / 1000).toFixed(0)}k`;
+    }
+    return n.toString();
+}
+/**
+ * Get formatted session token breakdown from transcript data
+ */
+export function getSessionTokenBreakdown(transcript) {
+    const tokens = transcript.sessionTokens;
+    return {
+        inputTokens: formatTokenCount(tokens.inputTokens),
+        outputTokens: formatTokenCount(tokens.outputTokens),
+        cacheTokens: formatTokenCount(tokens.cacheCreationInputTokens + tokens.cacheReadInputTokens),
+        totalTokens: formatTokenCount(tokens.totalTokens),
+    };
+}
 //# sourceMappingURL=stdin.js.map

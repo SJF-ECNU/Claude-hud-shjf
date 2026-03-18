@@ -1,4 +1,4 @@
-import type { StdinData } from './types.js';
+import type { StdinData, TranscriptData } from './types.js';
 import { AUTOCOMPACT_BUFFER_PERCENT } from './constants.js';
 
 export async function readStdin(): Promise<StdinData | null> {
@@ -166,4 +166,35 @@ function readNumericVersion(tokens: string[], startIndex: number, step: -1 | 1):
     }
   }
   return parts;
+}
+
+/**
+ * Format token count with K/M suffixes
+ */
+export function formatTokenCount(n: number): string {
+  if (n >= 1000000) {
+    return `${(n / 1000000).toFixed(1)}M`;
+  }
+  if (n >= 1000) {
+    return `${(n / 1000).toFixed(0)}k`;
+  }
+  return n.toString();
+}
+
+/**
+ * Get formatted session token breakdown from transcript data
+ */
+export function getSessionTokenBreakdown(transcript: TranscriptData): {
+  inputTokens: string;
+  outputTokens: string;
+  cacheTokens: string;
+  totalTokens: string;
+} {
+  const tokens = transcript.sessionTokens;
+  return {
+    inputTokens: formatTokenCount(tokens.inputTokens),
+    outputTokens: formatTokenCount(tokens.outputTokens),
+    cacheTokens: formatTokenCount(tokens.cacheCreationInputTokens + tokens.cacheReadInputTokens),
+    totalTokens: formatTokenCount(tokens.totalTokens),
+  };
 }

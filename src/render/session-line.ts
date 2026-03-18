@@ -1,6 +1,6 @@
 import type { RenderContext } from '../types.js';
 import { isLimitReached } from '../types.js';
-import { getContextPercent, getBufferedPercent, getModelName, getProviderLabel, getTotalTokens } from '../stdin.js';
+import { getContextPercent, getBufferedPercent, getModelName, getProviderLabel, getTotalTokens, getSessionTokenBreakdown } from '../stdin.js';
 import { getOutputSpeed } from '../speed-tracker.js';
 import { coloredBar, critical, cyan, dim, magenta, red, warning, yellow, getContextColor, getQuotaColor, quotaBar, RESET } from './colors.js';
 
@@ -199,6 +199,16 @@ export function renderSessionLine(ctx: RenderContext): string {
 
   if (display?.showDuration !== false && ctx.sessionDuration) {
     parts.push(dim(`⏱️  ${ctx.sessionDuration}`));
+  }
+
+  // Session tokens display (opt-in via showSessionTokens)
+  if (display?.showSessionTokens) {
+    const tokens = getSessionTokenBreakdown(ctx.transcript);
+    const total = tokens.totalTokens;
+    if (total !== '0') {
+      const cacheDisplay = tokens.cacheTokens !== '0' ? dim(` (cache: ${tokens.cacheTokens})`) : '';
+      parts.push(dim(`Session: ${tokens.inputTokens}+${tokens.outputTokens}${cacheDisplay}`));
+    }
   }
 
   if (ctx.extraLabel) {
