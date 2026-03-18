@@ -1,4 +1,4 @@
-import type { StdinData } from './types.js';
+import type { StdinData, TranscriptData } from './types.js';
 import { AUTOCOMPACT_BUFFER_PERCENT } from './constants.js';
 
 export async function readStdin(): Promise<StdinData | null> {
@@ -166,4 +166,43 @@ function readNumericVersion(tokens: string[], startIndex: number, step: -1 | 1):
     }
   }
   return parts;
+}
+
+/**
+ * Format token count with K/M suffixes
+ */
+export function formatTokenCount(n: number): string {
+  if (n >= 1000000) {
+    return `${(n / 1000000).toFixed(1)}M`;
+  }
+  if (n >= 1000) {
+    return `${(n / 1000).toFixed(0)}k`;
+  }
+  return n.toString();
+}
+
+/**
+ * Format token count with K/M suffixes (alias for formatTokenCount)
+ * Exported for backwards compatibility and clearer naming in some contexts
+ */
+export function formatTokens(n: number): string {
+  return formatTokenCount(n);
+}
+
+/**
+ * Get formatted session token display string
+ * Returns null if no tokens to display
+ */
+export function getSessionTokenDisplay(transcript: TranscriptData): string | null {
+  const tokens = transcript.sessionTokens;
+  if (tokens.totalTokens === 0) {
+    return null;
+  }
+
+  const inputTokens = formatTokenCount(tokens.inputTokens);
+  const outputTokens = formatTokenCount(tokens.outputTokens);
+  const cacheTokens = tokens.cacheCreationInputTokens + tokens.cacheReadInputTokens;
+  const cacheDisplay = cacheTokens > 0 ? ` (cache: ${formatTokenCount(cacheTokens)})` : '';
+
+  return `Session: ${inputTokens}+${outputTokens}${cacheDisplay}`;
 }

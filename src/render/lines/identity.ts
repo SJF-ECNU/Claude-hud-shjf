@@ -1,5 +1,5 @@
 import type { RenderContext } from '../../types.js';
-import { getContextPercent, getBufferedPercent, getTotalTokens } from '../../stdin.js';
+import { getContextPercent, getBufferedPercent, getTotalTokens, formatTokens, getSessionTokenDisplay } from '../../stdin.js';
 import { coloredBar, dim, getContextColor, RESET } from '../colors.js';
 
 const DEBUG = process.env.DEBUG?.includes('claude-hud') || process.env.DEBUG === '*';
@@ -24,6 +24,14 @@ export function renderIdentityLine(ctx: RenderContext): string {
     ? `${dim('Context')} ${coloredBar(percent, 10, colors)} ${contextValueDisplay}`
     : `${dim('Context')} ${contextValueDisplay}`;
 
+  // Session tokens display (opt-in via showSessionTokens)
+  if (display?.showSessionTokens === true) {
+    const tokenDisplay = getSessionTokenDisplay(ctx.transcript);
+    if (tokenDisplay) {
+      line += dim(` | ${tokenDisplay}`);
+    }
+  }
+
   if (display?.showTokenBreakdown !== false && percent >= 85) {
     const usage = ctx.stdin.context_window?.current_usage;
     if (usage) {
@@ -34,16 +42,6 @@ export function renderIdentityLine(ctx: RenderContext): string {
   }
 
   return line;
-}
-
-function formatTokens(n: number): string {
-  if (n >= 1000000) {
-    return `${(n / 1000000).toFixed(1)}M`;
-  }
-  if (n >= 1000) {
-    return `${(n / 1000).toFixed(0)}k`;
-  }
-  return n.toString();
 }
 
 function formatContextValue(ctx: RenderContext, percent: number, mode: 'percent' | 'tokens' | 'remaining'): string {

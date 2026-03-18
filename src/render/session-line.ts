@@ -1,6 +1,6 @@
 import type { RenderContext } from '../types.js';
 import { isLimitReached } from '../types.js';
-import { getContextPercent, getBufferedPercent, getModelName, getProviderLabel, getTotalTokens } from '../stdin.js';
+import { getContextPercent, getBufferedPercent, getModelName, getProviderLabel, getTotalTokens, formatTokens, getSessionTokenDisplay } from '../stdin.js';
 import { getOutputSpeed } from '../speed-tracker.js';
 import { coloredBar, critical, cyan, dim, magenta, red, warning, yellow, getContextColor, getQuotaColor, quotaBar, RESET } from './colors.js';
 
@@ -200,6 +200,14 @@ export function renderSessionLine(ctx: RenderContext): string {
     parts.push(dim(`⏱️  ${ctx.sessionDuration}`));
   }
 
+  // Session tokens display (opt-in via showSessionTokens)
+  if (display?.showSessionTokens) {
+    const tokenDisplay = getSessionTokenDisplay(ctx.transcript);
+    if (tokenDisplay) {
+      parts.push(dim(tokenDisplay));
+    }
+  }
+
   if (ctx.extraLabel) {
     parts.push(dim(ctx.extraLabel));
   }
@@ -217,16 +225,6 @@ export function renderSessionLine(ctx: RenderContext): string {
   }
 
   return line;
-}
-
-function formatTokens(n: number): string {
-  if (n >= 1000000) {
-    return `${(n / 1000000).toFixed(1)}M`;
-  }
-  if (n >= 1000) {
-    return `${(n / 1000).toFixed(0)}k`;
-  }
-  return n.toString();
 }
 
 function formatContextValue(ctx: RenderContext, percent: number, mode: 'percent' | 'tokens' | 'remaining'): string {

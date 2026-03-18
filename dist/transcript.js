@@ -5,6 +5,13 @@ export async function parseTranscript(transcriptPath) {
         tools: [],
         agents: [],
         todos: [],
+        sessionTokens: {
+            inputTokens: 0,
+            outputTokens: 0,
+            cacheCreationInputTokens: 0,
+            cacheReadInputTokens: 0,
+            totalTokens: 0,
+        },
     };
     if (!transcriptPath || !fs.existsSync(transcriptPath)) {
         return result;
@@ -46,12 +53,34 @@ export async function parseTranscript(transcriptPath) {
     result.agents = Array.from(agentMap.values()).slice(-10);
     result.todos = latestTodos;
     result.sessionName = customTitle ?? latestSlug;
+    // Calculate total tokens
+    result.sessionTokens.totalTokens =
+        result.sessionTokens.inputTokens +
+            result.sessionTokens.outputTokens +
+            result.sessionTokens.cacheCreationInputTokens +
+            result.sessionTokens.cacheReadInputTokens;
     return result;
 }
 function processEntry(entry, toolMap, agentMap, taskIdToIndex, latestTodos, result) {
     const timestamp = entry.timestamp ? new Date(entry.timestamp) : new Date();
     if (!result.sessionStart && entry.timestamp) {
         result.sessionStart = timestamp;
+    }
+    // Accumulate token usage from assistant messages (includes subagent tokens)
+    const usage = entry.message?.usage;
+    if (usage) {
+        if (typeof usage.input_tokens === 'number') {
+            result.sessionTokens.inputTokens += usage.input_tokens;
+        }
+        if (typeof usage.output_tokens === 'number') {
+            result.sessionTokens.outputTokens += usage.output_tokens;
+        }
+        if (typeof usage.cache_creation_input_tokens === 'number') {
+            result.sessionTokens.cacheCreationInputTokens += usage.cache_creation_input_tokens;
+        }
+        if (typeof usage.cache_read_input_tokens === 'number') {
+            result.sessionTokens.cacheReadInputTokens += usage.cache_read_input_tokens;
+        }
     }
     const content = entry.message?.content;
     if (!content || !Array.isArray(content))
