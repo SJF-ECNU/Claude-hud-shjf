@@ -82,6 +82,32 @@ export interface TranscriptData {
   };
 }
 
+/** Internal types for parsing transcript JSONL */
+export interface TranscriptLine {
+  timestamp?: string;
+  type?: string;
+  slug?: string;
+  customTitle?: string;
+  message?: {
+    content?: ContentBlock[];
+    usage?: {
+      input_tokens?: number;
+      output_tokens?: number;
+      cache_creation_input_tokens?: number;
+      cache_read_input_tokens?: number;
+    };
+  };
+}
+
+export interface ContentBlock {
+  type: string;
+  id?: string;
+  name?: string;
+  input?: Record<string, unknown>;
+  tool_use_id?: string;
+  is_error?: boolean;
+}
+
 export interface RenderContext {
   stdin: StdinData;
   transcript: TranscriptData;

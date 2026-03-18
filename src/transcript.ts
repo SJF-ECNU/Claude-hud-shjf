@@ -1,34 +1,54 @@
 import * as fs from 'fs';
 import * as readline from 'readline';
-import type { TranscriptData, ToolEntry, AgentEntry, TodoItem } from './types.js';
+import type { TranscriptData, ToolEntry, AgentEntry, TodoItem, TranscriptLine, ContentBlock } from './types.js';
 
-interface TranscriptLine {
-  timestamp?: string;
-  type?: string;
-  slug?: string;
-  customTitle?: string;
-  message?: {
-    content?: ContentBlock[];
-    usage?: {
-      input_tokens?: number;
-      output_tokens?: number;
-      cache_creation_input_tokens?: number;
-      cache_read_input_tokens?: number;
-    };
-  };
+const DEBUG = process.env.DEBUG?.includes('claude-hud') || process.env.DEBUG === '*';
+
+/** In-memory cache for transcript parsing results */
+interface TranscriptCache {
+  mtime: number;
+  data: TranscriptData;
 }
 
-interface ContentBlock {
-  type: string;
-  id?: string;
-  name?: string;
-  input?: Record<string, unknown>;
-  tool_use_id?: string;
-  is_error?: boolean;
-}
+let transcriptCache: TranscriptCache | null = null;
 
 export async function parseTranscript(transcriptPath: string): Promise<TranscriptData> {
-  const result: TranscriptData = {
+  if (!transcriptPath) {
+    return createEmptyTranscriptData();
+  }
+
+  // Check cache validity using file mtime
+  const cachedResult = getFromCache(transcriptPath);
+  if (cachedResult) {
+    return cachedResult;
+  }
+
+  if (!fs.existsSync(transcriptPath)) {
+    transcriptCache = null;
+    return createEmptyTranscriptData();
+  }
+
+  const result = await parseTranscriptFile(transcriptPath);
+
+  // Update cache
+  try {
+    const stats = fs.statSync(transcriptPath);
+    transcriptCache = {
+      mtime: stats.mtimeMs,
+      data: result,
+    };
+    if (DEBUG) {
+      console.error(`[claude-hud:transcript] Parsed ${transcriptPath}, tokens: ${result.sessionTokens.totalTokens}`);
+    }
+  } catch {
+    // Ignore stat errors, cache is best-effort
+  }
+
+  return result;
+}
+
+function createEmptyTranscriptData(): TranscriptData {
+  return {
     tools: [],
     agents: [],
     todos: [],
@@ -40,10 +60,35 @@ export async function parseTranscript(transcriptPath: string): Promise<Transcrip
       totalTokens: 0,
     },
   };
+}
 
-  if (!transcriptPath || !fs.existsSync(transcriptPath)) {
-    return result;
+function getFromCache(transcriptPath: string): TranscriptData | null {
+  if (!transcriptCache) {
+    return null;
   }
+
+  try {
+    const stats = fs.statSync(transcriptPath);
+    if (stats.mtimeMs === transcriptCache.mtime) {
+      if (DEBUG) {
+        console.error(`[claude-hud:transcript] Cache hit for ${transcriptPath}`);
+      }
+      return transcriptCache.data;
+    }
+  } catch {
+    // File no longer exists or stat failed, invalidate cache
+  }
+
+  // Cache miss or file changed
+  transcriptCache = null;
+  if (DEBUG) {
+    console.error(`[claude-hud:transcript] Cache miss for ${transcriptPath}`);
+  }
+  return null;
+}
+
+async function parseTranscriptFile(transcriptPath: string): Promise<TranscriptData> {
+  const result = createEmptyTranscriptData();
 
   const toolMap = new Map<string, ToolEntry>();
   const agentMap = new Map<string, AgentEntry>();

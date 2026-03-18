@@ -182,19 +182,27 @@ export function formatTokenCount(n: number): string {
 }
 
 /**
- * Get formatted session token breakdown from transcript data
+ * Format token count with K/M suffixes (alias for formatTokenCount)
+ * Exported for backwards compatibility and clearer naming in some contexts
  */
-export function getSessionTokenBreakdown(transcript: TranscriptData): {
-  inputTokens: string;
-  outputTokens: string;
-  cacheTokens: string;
-  totalTokens: string;
-} {
+export function formatTokens(n: number): string {
+  return formatTokenCount(n);
+}
+
+/**
+ * Get formatted session token display string
+ * Returns null if no tokens to display
+ */
+export function getSessionTokenDisplay(transcript: TranscriptData): string | null {
   const tokens = transcript.sessionTokens;
-  return {
-    inputTokens: formatTokenCount(tokens.inputTokens),
-    outputTokens: formatTokenCount(tokens.outputTokens),
-    cacheTokens: formatTokenCount(tokens.cacheCreationInputTokens + tokens.cacheReadInputTokens),
-    totalTokens: formatTokenCount(tokens.totalTokens),
-  };
+  if (tokens.totalTokens === 0) {
+    return null;
+  }
+
+  const inputTokens = formatTokenCount(tokens.inputTokens);
+  const outputTokens = formatTokenCount(tokens.outputTokens);
+  const cacheTokens = tokens.cacheCreationInputTokens + tokens.cacheReadInputTokens;
+  const cacheDisplay = cacheTokens > 0 ? ` (cache: ${formatTokenCount(cacheTokens)})` : '';
+
+  return `Session: ${inputTokens}+${outputTokens}${cacheDisplay}`;
 }

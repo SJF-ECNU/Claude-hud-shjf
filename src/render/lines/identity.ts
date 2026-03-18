@@ -1,5 +1,5 @@
 import type { RenderContext } from '../../types.js';
-import { getContextPercent, getBufferedPercent, getTotalTokens, getSessionTokenBreakdown } from '../../stdin.js';
+import { getContextPercent, getBufferedPercent, getTotalTokens, formatTokens, getSessionTokenDisplay } from '../../stdin.js';
 import { coloredBar, dim, getContextColor, RESET } from '../colors.js';
 
 const DEBUG = process.env.DEBUG?.includes('claude-hud') || process.env.DEBUG === '*';
@@ -26,11 +26,9 @@ export function renderIdentityLine(ctx: RenderContext): string {
 
   // Session tokens display (opt-in via showSessionTokens)
   if (display?.showSessionTokens === true) {
-    const tokens = getSessionTokenBreakdown(ctx.transcript);
-    const total = tokens.totalTokens;
-    if (total !== '0') {
-      const cacheDisplay = tokens.cacheTokens !== '0' ? dim(` (cache: ${tokens.cacheTokens})`) : '';
-      line += dim(` | Session: ${tokens.inputTokens}+${tokens.outputTokens}${cacheDisplay}`);
+    const tokenDisplay = getSessionTokenDisplay(ctx.transcript);
+    if (tokenDisplay) {
+      line += dim(` | ${tokenDisplay}`);
     }
   }
 
@@ -44,16 +42,6 @@ export function renderIdentityLine(ctx: RenderContext): string {
   }
 
   return line;
-}
-
-export function formatTokens(n: number): string {
-  if (n >= 1000000) {
-    return `${(n / 1000000).toFixed(1)}M`;
-  }
-  if (n >= 1000) {
-    return `${(n / 1000).toFixed(0)}k`;
-  }
-  return n.toString();
 }
 
 function formatContextValue(ctx: RenderContext, percent: number, mode: 'percent' | 'tokens' | 'remaining'): string {
