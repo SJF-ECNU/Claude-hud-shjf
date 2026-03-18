@@ -192,9 +192,8 @@ export function renderSessionLine(ctx: RenderContext): string {
   // Session duration
   if (display?.showSpeed) {
     const speed = getOutputSpeed(ctx.stdin);
-    if (speed !== null) {
-      parts.push(dim(`out: ${speed.toFixed(1)} tok/s`));
-    }
+    // Always show the out: label for stable layout, even when no speed data yet
+    parts.push(dim(`out: ${speed !== null ? speed.toFixed(1) + ' tok/s' : '--'}`));
   }
 
   if (display?.showDuration !== false && ctx.sessionDuration) {
